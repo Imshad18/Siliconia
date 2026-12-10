@@ -61,8 +61,10 @@ function doUndo() {
   const c = JSON.parse(undo.pop()); const sel = selected; chip = normalize(c);
   sim.chip = chip; sim.rebuild(); view.build(chip, sim); selected = Math.min(sel, chip.blocks.length - 1); view.select(selected); renderDesign(); listDirty = true;
 }
+let repaintT = 0;
+function scheduleRepaint() { clearTimeout(repaintT); repaintT = setTimeout(() => view.repaint(), 120); }
 function changed(structural = false) {
-  if (structural) { sim.rebuild(); view.build(chip, sim); } else { sim.rebuild(); view.layoutBlocks(); }
+  if (structural) { sim.rebuild(); view.build(chip, sim); } else { sim.rebuild(); view.layoutBlocks(); scheduleRepaint(); }
   view.select(selected); listDirty = true; store.set('siliconia.current', stripRuntime(chip));
 }
 
@@ -178,7 +180,7 @@ $('#loadIn').onchange = e => { sim.workload = e.target.value; if (pc && pc.state
 $('#timeIn').onchange = e => { sim.timeScale = TIME_SCALES[+e.target.value].s; if (sim.timeScale > 1) toast('Time is sped up: wires now wear out from electromigration much faster.'); };
 $('#protIn').onchange = e => { sim.protect = e.target.checked; if (!sim.protect) toast('Safety limits off. Nothing stops the chip from burning now.', 'fire'); };
 $('#powerBtn').onclick = () => { sim.on = !sim.on; if (sim.on && sim.vrmBurnt) toast('The power stage is burned. Press Repair chip.', 'warn'); };
-$('#repairBtn').onclick = () => { sim.repairAll(); listDirty = true; renderBlockCard(); };
+$('#repairBtn').onclick = () => { sim.repairAll(); view.repaint(); listDirty = true; renderBlockCard(); };
 
 function fmtLife(y) {
   if (!isFinite(y)) return '—'; if (y > 100) return '100+ yr'; if (y >= 1) return y.toFixed(1) + ' yr';
@@ -218,7 +220,7 @@ stageCanvas.addEventListener('pointermove', e => {
     const p = view.planePoint(e.clientX, e.clientY); if (!p) return;
     const B = chip.blocks[down.b], d = chip.dies[B.die];
     B.x = Math.min(Math.max(0, p.x + down.off.x - d.x), d.w - B.w); B.y = Math.min(Math.max(0, p.y + down.off.y - d.y), d.h - B.h);
-    view.layoutBlocks(); return;
+    view.layoutBlocks(); scheduleRepaint(); return;
   }
   if (e.pointerType === 'mouse' && !hoverReq) hoverReq = requestAnimationFrame(() => {
     hoverReq = null; const b = view.pick(e.clientX, e.clientY); view.hover = b;
@@ -230,7 +232,7 @@ stageCanvas.addEventListener('pointermove', e => {
 });
 stageCanvas.addEventListener('pointerup', e => {
   if (!down) return;
-  if (tool === 'move' && down.b >= 0 && down.off) { view.controls.enabled = true; if (down.moved) { sim.rebuild(); renderBlockCard(); store.set('siliconia.current', stripRuntime(chip)); } else undo.pop(); }
+  if (tool === 'move' && down.b >= 0 && down.off) { view.controls.enabled = true; if (down.moved) { sim.rebuild(); view.repaint(); renderBlockCard(); store.set('siliconia.current', stripRuntime(chip)); } else undo.pop(); }
   else if (!down.moved) {
     const b = view.pick(e.clientX, e.clientY);
     if (tool === 'short' && b >= 0) sim.shortBlock(b);

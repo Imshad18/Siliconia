@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { TYPES } from './types.js';
-import { heatColor, envMap } from './scene.js';
+import { heatColor, studioEnv, bgTexture } from './scene.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export function densityMTr(chip, block) {
   const nm = chip.nodeNm || 5;
@@ -22,16 +26,18 @@ export class InsideView {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     container.appendChild(r.domElement);
     this.labels = new CSS2DRenderer(); this.labels.domElement.className = 'labels'; container.appendChild(this.labels.domElement);
-    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0d0d12); this.scene.environment = envMap(r); this.scene.environmentIntensity = 0.6;
-    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
+    this.scene = new THREE.Scene(); this.scene.background = bgTexture(); this.scene.environment = studioEnv(r); this.scene.environmentIntensity = 1.2;
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 500);
     this.controls = new OrbitControls(this.camera, r.domElement); this.controls.enableDamping = true;
     this.scene.add(new THREE.HemisphereLight(0xe8eeff, 0x201810, 1.2));
     const d = new THREE.DirectionalLight(0xffffff, 2.4); d.position.set(20, 40, 25); this.scene.add(d);
     const d2 = new THREE.DirectionalLight(0x99bbff, 0.8); d2.position.set(-25, 10, -20); this.scene.add(d2);
     this.root = new THREE.Group(); this.scene.add(this.root);
+    this.composer = new EffectComposer(r); this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.45, 0.45, 0.92)); this.composer.addPass(new OutputPass());
     this.resize(); new ResizeObserver(() => this.resize()).observe(container);
   }
-  resize() { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.renderer.setSize(w, h); this.labels.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  resize() { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.renderer.setSize(w, h); if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } this.labels.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
   show(chip, bi, sim) {
     this.chip = chip; this.bi = bi; this.sim = sim;
@@ -41,7 +47,7 @@ export class InsideView {
     const cols = 5, rows = 3, pitchX = 6, pitchZ = 7.5;
     this.tr = [];
     const mats = this.mats = {
-      sub: new THREE.MeshStandardMaterial({ color: 0x4a4458, roughness: 0.6, metalness: 0.2 }),
+      sub: new THREE.MeshPhysicalMaterial({ color: 0x2a2632, roughness: 0.35, metalness: 0.3, clearcoat: 0.5 }),
       oxide: new THREE.MeshStandardMaterial({ color: 0x9fb4c8, roughness: 0.2, metalness: 0, transparent: true, opacity: 0.35 }),
       chan: new THREE.MeshStandardMaterial({ color: 0xc9a0d8, roughness: 0.35, metalness: 0.3, transparent: true, opacity: 0.7 }),
       gate: new THREE.MeshStandardMaterial({ color: 0x9fb3d1, roughness: 0.25, metalness: 0.7, emissive: 0x000000 }),
@@ -107,7 +113,7 @@ export class InsideView {
     lab('Metal 0 wires', -W / 2 + 4, m0y + 0.6, t0.z); lab('Contacts', t0.x - 2.4, 3.4, t0.z);
     if (chip.backside) lab('Backside power (PowerVia)', 0, -5.2, t0.z);
     this.kind = kind; this.W = W; this.D = D;
-    this.camera.position.set(W * 0.55, W * 0.62, D * 1.15); this.controls.target.set(0, 0.5, 0); this.controls.update();
+    this.camera.position.set(W * 0.7, W * 0.75, D * 1.45); this.controls.target.set(0, 0.5, 0); this.controls.update();
     const area = B.w * B.h, mtr = densityMTr(chip, B) * area;
     return { kind, area, mtr };
   }
@@ -140,5 +146,5 @@ export class InsideView {
     this.electrons.geometry.attributes.position.needsUpdate = true;
     this.eMat.color.setHex(short ? 0xffffff : T > 150 ? 0xffb070 : 0x7fe8ff);
   }
-  render() { this.controls.update(); this.renderer.render(this.scene, this.camera); this.labels.render(this.scene, this.camera); }
+  render() { this.controls.update(); this.composer.render(); this.labels.render(this.scene, this.camera); }
 }
