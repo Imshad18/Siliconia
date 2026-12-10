@@ -10,7 +10,7 @@
     "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=dist/siliconia.js",
     "dev": "esbuild src/main.js --bundle --format=iife --outfile=dist/siliconia.js --watch",
     "start": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win nsis --publish never"
+    "dist:win": "npm run build && electron-builder --win nsis zip --publish never"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -29,7 +29,10 @@
       "package.json"
     ],
     "win": {
-      "target": "nsis",
+      "target": [
+        "nsis",
+        "zip"
+      ],
       "icon": "assets/icon.png"
     },
     "nsis": {
@@ -38,6 +41,9 @@
     },
     "directories": {
       "output": "release"
+    },
+    "zip": {
+      "artifactName": "Siliconia-Portable-${version}.zip"
     }
   }
 }

@@ -31,8 +31,9 @@ jobs:
         run: |
           EXE=$(ls release/*.exe | head -1)
           cp "$EXE" release/Siliconia-Setup.exe
+          cp release/Siliconia-Portable-*.zip release/Siliconia-Portable.zip
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest release/Siliconia-Setup.exe --title "Siliconia (latest build)" --notes "Windows installer, built automatically from commit ${GITHUB_SHA::7}. Download Siliconia-Setup.exe and run it." --latest 2>&1 | tee -a build.log
+          gh release create latest release/Siliconia-Setup.exe release/Siliconia-Portable.zip --title "Siliconia (latest build)" --notes "Built automatically from commit ${GITHUB_SHA::7}. Siliconia-Setup.exe installs the app. Siliconia-Portable.zip needs no install: extract it and run Siliconia.exe. If Windows shows 'Windows protected your PC', click More info, then Run anyway." --latest 2>&1 | tee -a build.log
       - name: Save build log to the ci branch
         if: always()
         shell: bash
