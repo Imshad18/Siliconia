@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Imshad18/Siliconia/releases/latest"><b>Download for Windows</b></a> ·
-  <a href="https://imshad18.github.io/Siliconia/"><b>Play in your browser</b></a> ·
+  <a href="https://imshad18.github.io/Siliconia/"><b>Install from your browser</b></a> ·
   <a href="docs/promo.mp4"><b>Watch the promo video</b></a>
 </p>
 
@@ -45,15 +45,19 @@
 
 ## Get it
 
-- **Windows:** download `Siliconia-Setup.exe` from [Releases](https://github.com/Imshad18/Siliconia/releases/latest). A new build is published automatically on every push.
-- **Browser (PC or phone):** [imshad18.github.io/Siliconia](https://imshad18.github.io/Siliconia/). There's nothing to install.
-- **From source:**
-  ```bash
-  npm install
-  npm run build      # bundles src/ into dist/siliconia.js
-  # open index.html in a browser, or:
-  npm start          # desktop app (Electron)
-  ```
+**Recommended: install it as an app from your browser (Windows, Mac, Android, iPhone).**
+Open [imshad18.github.io/Siliconia](https://imshad18.github.io/Siliconia/) in Chrome or Edge and click **Install app** (or the install icon in the address bar). Siliconia then opens in its own window from the Start menu or home screen and keeps working offline. On iPhone, use Share, then Add to Home Screen. Because nothing is downloaded and run as an .exe, Windows Smart App Control doesn't block it.
+
+**Windows installer:** download `Siliconia-Setup.exe` or `Siliconia-Portable.zip` from [Releases](https://github.com/Imshad18/Siliconia/releases/latest). The app is not code-signed yet, so:
+- If you see "Windows protected your PC", click **More info**, then **Run anyway**.
+- If **Smart App Control** is on (Windows 11), it blocks unsigned apps with no override. Use the browser install above instead.
+
+**From source:**
+```bash
+npm install
+npm run build      # bundles src/ into dist/siliconia.js
+npm start          # desktop app (Electron), or open index.html in a browser
+```
 
 ## Controls
 

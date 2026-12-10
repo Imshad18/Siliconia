@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Siliconia</title>
 <meta name="claude:search" content="Siliconia is a 3D chip builder sandbox. Build or edit processors block by block, look inside at the transistors, push voltage and clock through them and watch heat, short circuits and burning, then plug the chip into a virtual computer. Like a chip design simulator or CPU builder game.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1013">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -141,6 +146,7 @@ input[type=range]{width:100%;accent-color:var(--cu);height:28px}
   </nav>
   <select class="sel" id="chipSelect" aria-label="Choose a chip"></select>
   <div class="grow"></div>
+  <button class="btn primary" id="installBtn" hidden>Install app</button>
   <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
   <button class="btn" id="saveBtn">Save</button>
   <button class="btn" id="shareBtn">Files</button>
@@ -210,5 +216,14 @@ input[type=range]{width:100%;accent-color:var(--cu);height:28px}
   <div class="row"><button class="btn" id="copyJson">Copy</button><button class="btn" id="dlJson">Download file</button><button class="btn primary" id="importJson">Import</button></div>
 </div></div>
 <script src="dist/siliconia.js"></script>
+<script>
+{
+  const btn = document.getElementById('installBtn'); let ev = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; btn.hidden = false; });
+  btn.addEventListener('click', async () => { if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (e) {} ev = null; btn.hidden = true; });
+  addEventListener('appinstalled', () => { btn.hidden = true; });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
 </body>
 </html>

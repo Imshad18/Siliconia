@@ -41,9 +41,6 @@
     },
     "directories": {
       "output": "release"
-    },
-    "zip": {
-      "artifactName": "Siliconia-Portable-${version}.zip"
     }
   }
 }

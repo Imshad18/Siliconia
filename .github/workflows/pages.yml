@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts && npm run build
-      - run: mkdir -p site && cp -r index.html dist assets site/
+      - run: mkdir -p site && cp -r index.html dist assets manifest.webmanifest sw.js site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
