@@ -158,9 +158,9 @@ export class ChipView {
       die.position.set(di.x + di.w / 2 - this.cx, this.dieTop - 0.4, di.y + di.h / 2 - this.cy); this.root.add(die);
       const info = paintDie(chip, i, maxPx);
       const tex = new THREE.CanvasTexture(info.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); tex.generateMipmaps = true;
-      const mat = new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.5, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0.55, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520], envMapIntensity: 1.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mat = new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.5, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0.55, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520], envMapIntensity: 1.1 });
       const top = new THREE.Mesh(new THREE.PlaneGeometry(di.w * 0.985, di.h * 0.985), mat);
-      top.rotation.x = -Math.PI / 2; top.position.set(die.position.x, this.dieTop + 0.01, die.position.z); this.root.add(top);
+      top.rotation.x = -Math.PI / 2; top.position.set(die.position.x, this.dieTop + 0.012, die.position.z); this.root.add(top);
       this.dieInfo.push({ info, tex });
       const lab = this.makeLabel(di.name + (di.process ? ' · ' + di.process : ''), 'die-label');
       lab.position.set(di.x + di.w / 2 - this.cx, this.dieTop + 0.1, di.y - this.cy - span * 0.05); this.root.add(lab);
@@ -191,11 +191,13 @@ export class ChipView {
     // metal stack + backside power
     this.stack = new THREE.Group(); this.root.add(this.stack);
     const layers = Math.min(chip.metal || 12, 16);
-    for (let L = 0; L < layers; L++) {
+    const shown = Math.min(layers, 8);
+    for (let q = 0; q < shown; q++) {
+      const L = Math.round(q * (layers - 1) / Math.max(1, shown - 1));
       const tex = metalTexture(L, layers);
       d.forEach(di => {
-        const p = new THREE.Mesh(new THREE.PlaneGeometry(di.w, di.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
-        p.rotation.x = -Math.PI / 2; p.userData.L = L;
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(di.w, di.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+        p.rotation.x = -Math.PI / 2; p.userData.L = q; p.userData.n = shown;
         p.position.set(di.x + di.w / 2 - this.cx, 0, di.y + di.h / 2 - this.cy);
         this.stack.add(p);
       });
@@ -235,7 +237,7 @@ export class ChipView {
     const c = this.chip;
     c.blocks.forEach((B, i) => {
       const p = this.blockWorld(i), h = this.blockHeight(B);
-      _m.compose(_v.set(p.x, this.dieTop, p.z), _q.identity(), _s.set(Math.max(0.01, p.w), h, Math.max(0.01, p.h)));
+      _m.compose(_v.set(p.x, this.dieTop + 0.03, p.z), _q.identity(), _s.set(Math.max(0.01, p.w), h, Math.max(0.01, p.h)));
       this.blockMesh.setMatrixAt(i, _m);
       _m.compose(_v.set(p.x, this.dieTop + h + 0.01, p.z), _q.identity(), _s.set(p.w * 1.08, 1, p.h * 1.08));
       this.glow.setMatrixAt(i, _m);
@@ -265,12 +267,12 @@ export class ChipView {
   setExplode(v) { this.explode = v; this.applyExplode(); }
   applyExplode() {
     if (!this.stack) return;
-    const e = this.explode, gap = this.span * 0.018 * e;
+    const e = this.explode, gap = this.span * 0.032 * e;
     this.stack.visible = e > 0.02;
     this.stack.children.forEach(p => {
       const L = p.userData.L;
-      p.position.y = L < 0 ? -0.6 - gap * 6 : this.dieTop + 0.1 + (L + 1) * gap;
-      p.material.opacity = L < 0 ? 0.9 : 0.25 + 0.6 * (1 - L / 16);
+      p.position.y = L < 0 ? -0.6 - gap * 4 : this.dieTop + 0.1 + (L + 1) * gap * 1.6;
+      p.material.opacity = L < 0 ? 0.7 : 0.1 + 0.22 * (L / Math.max(1, (p.userData.n || 8) - 1));
     });
   }
 
@@ -345,7 +347,7 @@ export class ChipView {
       const D = this.heatData, T = sim.T;
       for (let k = 0; k < T.length; k++) {
         heatColor(T[k], _c); const o = k * 4;
-        D[o] = _c.r * 255; D[o + 1] = _c.g * 255; D[o + 2] = _c.b * 255; D[o + 3] = sim.onDie[k] ? 150 : Math.min(120, Math.max(0, (T[k] - 35) * 3));
+        D[o] = _c.r * 255; D[o + 1] = _c.g * 255; D[o + 2] = _c.b * 255; D[o + 3] = sim.onDie[k] ? 160 : Math.min(90, Math.max(0, (T[k] - 50) * 2));
       }
       this.heatTex.needsUpdate = true;
     }
