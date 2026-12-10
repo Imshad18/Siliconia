@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+export function envMap(renderer) { const pm = new THREE.PMREMGenerator(renderer); const t = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return t; }
 import { TYPES } from './types.js';
 
 export function heatColor(t, out = new THREE.Color()) {
@@ -13,6 +15,13 @@ export function heatColor(t, out = new THREE.Color()) {
   }
   return out.setHex(0xffffff);
 }
+export function glowColor(t, out = new THREE.Color()) { // blackbody-ish: dull red -> orange -> yellow -> white
+  const stops = [[90, 0x000000], [160, 0x5a0800], [260, 0xc22a00], [380, 0xff6a10], [600, 0xffb040], [1000, 0xfff2d0]];
+  if (t <= stops[0][0]) return out.setHex(0);
+  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const a = stops[i - 1], b = stops[i], f = (t - a[0]) / (b[0] - a[0]); return out.setHex(a[1]).lerp(_c3.setHex(b[1]), f); }
+  return out.setHex(0xfff2d0);
+}
+const _c3 = new THREE.Color();
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 
 export class ChipView {
@@ -27,6 +36,7 @@ export class ChipView {
     container.appendChild(this.labels.domElement);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x101014);
+    this.scene.environment = envMap(r); this.scene.environmentIntensity = 0.35;
     this.scene.fog = new THREE.Fog(0x101014, 120, 400);
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.05, 2000);
     this.controls = new OrbitControls(this.camera, r.domElement);
@@ -117,6 +127,7 @@ export class ChipView {
     this.selBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), new THREE.LineBasicMaterial({ color: 0xffffff }));
     this.selBox.visible = false; this.root.add(this.selBox);
     this.selLabel = this.makeLabel('', 'block-label'); this.root.add(this.selLabel); this.selLabel.visible = false;
+    this.particles.setScale(span / 13);
     this.applyExplode();
     this.fit();
   }
@@ -144,7 +155,7 @@ export class ChipView {
 
   fit() {
     const s = this.span * 1.3, fov = this.camera.fov * Math.PI / 180;
-    const dist = (s / 2) / Math.tan(fov / 2) / Math.min(1, this.camera.aspect) * 1.15;
+    const dist = (s / 2) / Math.tan(fov / 2) / Math.pow(Math.min(1, this.camera.aspect), 0.75) * 1.1;
     this.camera.position.set(dist * 0.32, dist * 0.78, dist * 0.6);
     this.controls.target.set(0, 0, 0);
     this.controls.minDistance = this.span * 0.06; this.controls.maxDistance = this.span * 6;
@@ -215,8 +226,7 @@ export class ChipView {
       if (i === this.hover && mode !== 'heat') _c.offsetHSL(0, 0, 0.12);
       this.blockMesh.setColorAt(i, _c);
       // hot glow (incandescence starts ~90 °C, strong past 200)
-      const g = B.health <= 0 && t < 150 ? 0 : Math.max(0, Math.min(1.6, (t - 85) / 160));
-      heatColor(Math.max(110, t), _c).multiplyScalar(g * (0.85 + 0.15 * Math.sin(time * 7 + i)));
+      glowColor(t, _c).multiplyScalar(0.9 + 0.1 * Math.sin(time * 7 + i * 1.7));
       this.glow.setColorAt(i, _c);
       // particles
       const F = sim.flags[i];
@@ -306,13 +316,14 @@ class FX {
   constructor(scene) { this.a = new Particles(scene, THREE.AdditiveBlending); this.s = new Particles(scene, THREE.NormalBlending); }
   emit(kind, p, top, n) { (kind === 'smoke' ? this.s : this.a).emit(kind, p, top, n); }
   update(dt) { this.a.update(dt); this.s.update(dt); }
+  setScale(k) { this.a.k = this.s.k = k; }
 }
 class Particles {
   constructor(scene, blending) {
     const N = this.N = 1600;
     this.pos = new Float32Array(N * 3); this.col = new Float32Array(N * 3); this.size = new Float32Array(N); this.alpha = new Float32Array(N);
     this.vel = new Float32Array(N * 3); this.life = new Float32Array(N); this.max = new Float32Array(N); this.kind = new Uint8Array(N);
-    this.next = 0; this.acc = { spark: 0, fire: 0, smoke: 0 };
+    this.next = 0; this.k = 1; this.acc = { spark: 0, fire: 0, smoke: 0 };
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
@@ -345,11 +356,12 @@ class Particles {
       if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
       this.life[i] -= dt; const o = i * 3, f = Math.max(0, this.life[i] / this.max[i]), k = this.kind[i];
       if (k === 0) this.vel[o + 1] -= 14 * dt;
-      this.pos[o] += this.vel[o] * dt; this.pos[o + 1] += this.vel[o + 1] * dt; this.pos[o + 2] += this.vel[o + 2] * dt;
+      const K2 = this.k * dt; this.pos[o] += this.vel[o] * K2; this.pos[o + 1] += this.vel[o + 1] * K2; this.pos[o + 2] += this.vel[o + 2] * K2;
       if (k === 0 && this.pos[o + 1] < 0.6) { this.pos[o + 1] = 0.6; this.vel[o + 1] *= -0.35; }
-      if (k === 0) { this.col[o] = 1; this.col[o + 1] = 0.85; this.col[o + 2] = 0.55 + 0.45 * f; this.size[i] = 0.12; this.alpha[i] = f; }
-      else if (k === 1) { this.col[o] = 1; this.col[o + 1] = 0.25 + 0.6 * f; this.col[o + 2] = 0.05 + 0.2 * f * f; this.size[i] = 0.5 + (1 - f) * 0.9; this.alpha[i] = f * 0.8; }
-      else { const g = 0.16 + 0.1 * f; this.col[o] = g; this.col[o + 1] = g; this.col[o + 2] = g; this.size[i] = 0.6 + (1 - f) * 3.2; this.alpha[i] = f * 0.5; }
+      const K = this.k;
+      if (k === 0) { this.col[o] = 1; this.col[o + 1] = 0.85; this.col[o + 2] = 0.55 + 0.45 * f; this.size[i] = 0.16 * K; this.alpha[i] = f; }
+      else if (k === 1) { this.col[o] = 1; this.col[o + 1] = 0.2 + 0.65 * f * f; this.col[o + 2] = 0.04 + 0.25 * f * f * f; this.size[i] = (0.7 + (1 - f) * 1.3) * K; this.alpha[i] = Math.min(1, f * 1.6) * 0.75; }
+      else { const g = 0.09 + 0.08 * f; this.col[o] = g; this.col[o + 1] = g; this.col[o + 2] = g * 1.05; this.size[i] = (1.0 + (1 - f) * 5) * K; this.alpha[i] = Math.min(1, (1 - f) * 6) * f * 0.7; }
     }
     const a = this.geo.attributes; a.position.needsUpdate = a.color.needsUpdate = a.size.needsUpdate = a.alpha.needsUpdate = true;
   }

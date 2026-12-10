@@ -87,7 +87,7 @@ input[type=range]{width:100%;accent-color:var(--cu);height:28px}
 /* computer */
 #pcView.on{display:block;overflow:auto}
 .pc-wrap{display:grid;grid-template-columns:1fr 320px;gap:16px;padding:16px;min-height:100%}
-.monitor{background:#1a1b20;border:1px solid var(--line);border-radius:16px;padding:14px 14px 26px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.monitor{align-self:start;background:#1a1b20;border:1px solid var(--line);border-radius:16px;padding:14px 14px 26px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.45)}
 .screen{width:100%;aspect-ratio:16/10;border-radius:6px;display:block;background:#05070a}
 .bezel-led{position:absolute;bottom:9px;left:50%;width:6px;height:6px;border-radius:50%;background:#333;transform:translateX(-50%)}
 .pc-side{display:grid;gap:10px;align-content:start}
@@ -119,7 +119,11 @@ input[type=range]{width:100%;accent-color:var(--cu);height:28px}
   #insideView.on,#labView.on{grid-template-columns:1fr;grid-template-rows:1fr auto}
   #insideView .panel,#labView .panel{max-height:42dvh;border:0;border-top:1px solid var(--line)}
   .pc-wrap{grid-template-columns:1fr;padding:10px}
-  header{gap:6px}.logo span{display:none}.tab{padding:6px 9px}
+  header{gap:6px;padding:6px 8px}.logo span{display:none}.tab{padding:6px 8px;font-size:13px}
+  header .btn{padding:6px 9px;font-size:13px}
+  .toolbar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;left:8px;right:8px;transform:none;max-width:none;scrollbar-width:none}
+  .toolbar::-webkit-scrollbar{display:none}.tb{flex:none}
+  .hud .pill:first-child{max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sel{max-width:100%;flex:1 1 160px}
   .legend{display:none!important}
 }
@@ -139,12 +143,12 @@ input[type=range]{width:100%;accent-color:var(--cu);height:28px}
   <div class="grow"></div>
   <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
   <button class="btn" id="saveBtn">Save</button>
-  <button class="btn" id="shareBtn">Export / Import</button>
+  <button class="btn" id="shareBtn">Files</button>
 </header>
 <main>
   <section class="view on" id="chipView">
     <aside class="panel" id="designPanel">
-      <div class="row"><h3>Design</h3><button class="btn mobile-only" data-close="designPanel" style="flex:0">Close</button></div>
+      <div class="row"><h3>Design</h3><button class="btn mobile-only" data-close="designPanel" style="flex:none">Close</button></div>
       <div class="card" id="chipCard"></div>
       <div class="card">
         <h3>Blocks</h3>
@@ -169,7 +173,7 @@ input[type=range]{width:100%;accent-color:var(--cu);height:28px}
       </div>
     </div>
     <aside class="panel right" id="powerPanel">
-      <div class="row"><h3>Power lab</h3><button class="btn mobile-only" data-close="powerPanel" style="flex:0">Close</button></div>
+      <div class="row"><h3>Power lab</h3><button class="btn mobile-only" data-close="powerPanel" style="flex:none">Close</button></div>
       <div class="card">
         <div class="row"><button class="btn primary" id="powerBtn">Power on</button><button class="btn" id="repairBtn">Repair chip</button></div>
         <div class="slider"><div class="top"><span>Voltage</span><b id="vOut"></b></div><input type="range" id="vIn" min="0.2" max="3" step="0.005"></div>
@@ -200,7 +204,7 @@ input[type=range]{width:100%;accent-color:var(--cu);height:28px}
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="modal" id="modal"><div class="box">
-  <div class="row"><h3 style="margin:0;font-size:15px;color:var(--ink)">Export or import a chip</h3><button class="btn" id="modalClose" style="flex:0">Close</button></div>
+  <div class="row"><h3 style="margin:0;font-size:15px;color:var(--ink)">Files: save, export, import</h3><button class="btn" id="modalClose" style="flex:none">Close</button></div>
   <p class="note" style="margin:0">Copy this JSON to keep or share your chip. To load one, paste its JSON here and press Import.</p>
   <textarea id="jsonBox" spellcheck="false"></textarea>
   <div class="row"><button class="btn" id="copyJson">Copy</button><button class="btn" id="dlJson">Download file</button><button class="btn primary" id="importJson">Import</button></div>

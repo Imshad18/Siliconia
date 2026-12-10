@@ -96,24 +96,31 @@ export class Sim {
     const vr = V / Vn;
     let total = 0;
     const gCell = cool.g / this.nDie;
-    const Ccell = cool.g * 2.2 / this.nDie;   // heat capacity per cell (J/K)
+    const Ccell = cool.g * 5 / this.nDie;   // heat capacity per cell (J/K)
     const kLat = Ccell * 22;                                  // lateral spreading
     this.Pc.fill(0);
     const iLimit = c.vrmA || (c.tdp * 1.7 / Vn);
+    let nShort = 0, normalP = 0;
     for (let b = 0; b < c.blocks.length; b++) {
       const B = c.blocks[b], ty = TYPES[B.type] || TYPES.misc, area = B.w * B.h;
       let P = 0;
-      if (powered) {
-        if (B.short) {
-          const I = Math.min(V / 0.006, iLimit * 1.3);
-          P = V * I;
-        } else if (B.health > 0) {
-          const act = ty.load === 'always' ? 1 : Math.max(0.03, L[ty.load] ?? 0.05);
-          const pd = ty.dyn * area * c.pScale;
-          P = pd * act * vr * vr * fR + pd * ty.leak * vr * Math.exp(4 * (V - Vn)) * Math.exp((this.bT[b] - 60) / 45);
-        }
+      if (powered && B.short) nShort++;
+      else if (powered && B.health > 0) {
+        const act = ty.load === 'always' ? 1 : Math.max(0.03, L[ty.load] ?? 0.05);
+        const pd = ty.dyn * area * c.pScale;
+        P = pd * act * vr * vr * fR + pd * ty.leak * vr * Math.exp(4 * (V - Vn)) * Math.exp((Math.min(this.bT[b], 220) - 60) / 55);
       }
-      this.bP[b] = P; total += P;
+      this.bP[b] = P; normalP += P;
+    }
+    // a dead short pulls as much current as the supply can give, shared between shorts
+    if (nShort) {
+      const supplyMax = iLimit * (this.protect ? 1.05 : 1.6);
+      const spare = Math.max(iLimit * 0.15, supplyMax - normalP / Math.max(V, 0.01));
+      const each = Math.min(V / 0.006, spare / nShort) * V;
+      for (let b = 0; b < c.blocks.length; b++) if (c.blocks[b].short) this.bP[b] = each;
+    }
+    for (let b = 0; b < c.blocks.length; b++) {
+      const P = this.bP[b]; total += P;
       const cells = this.blockCells[b], per = P / cells.length;
       for (const k of cells) this.Pc[k] += per;
     }
@@ -137,7 +144,7 @@ export class Sim {
     for (let s = 0; s < sub; s++) {
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i, t = T[k];
-        const g = this.onDie[k] ? gCell : gCell * 0.04;
+        const g = this.onDie[k] ? gCell : gCell * 0.15;
         let lat = 0;
         if (i > 0) lat += T[k - 1] - t; if (i < nx - 1) lat += T[k + 1] - t;
         if (j > 0) lat += T[k - nx] - t; if (j < ny - 1) lat += T[k + nx] - t;
@@ -186,7 +193,7 @@ export class Sim {
       }
     }
     this.errorRate = errs;
-    if (tmax > 700 && !this.cracked) { this.cracked = true; c.blocks.forEach(B => { B.health = 0; B.burnt = true; B.short = false; }); this.log('The die cracked from thermal shock. The whole chip is destroyed.', 'fire'); }
+    if (tmax > 900 && !this.cracked) { this.cracked = true; c.blocks.forEach(B => { B.health = 0; B.burnt = true; B.short = false; }); this.log('The die cracked from thermal shock. The whole chip is destroyed.', 'fire'); }
 
     // protection: throttle + shutdown
     if (this.protect && powered) {

@@ -1,0 +1,29 @@
+name: Windows installer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Publish to the "latest" release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          EXE=$(ls release/*.exe | head -1)
+          cp "$EXE" release/Siliconia-Setup.exe
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest release/Siliconia-Setup.exe --title "Siliconia (latest build)" --notes "Windows installer, built automatically from commit ${GITHUB_SHA::7}. Download Siliconia-Setup.exe and run it." --latest

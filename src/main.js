@@ -293,6 +293,7 @@ function openLab() {
   renderLabPanel();
 }
 function renderLabPanel() {
+  if (!lab) return;
   const L = lab, p = L.sel;
   $('#labName').textContent = L.name;
   $('#labPanel').innerHTML = `
@@ -375,7 +376,12 @@ addEventListener('keydown', e => {
 // ---------- main loop ----------
 let last = performance.now(), acc = 0, uiT = 0, time = 0;
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  tick(dt);
+  requestAnimationFrame(frame);
+}
+function tick(dt) {
+  time += dt;
   acc += dt; let n = 0;
   while (acc >= 1 / 60 && n < 4) { sim.step(1 / 60); acc -= 1 / 60; n++; }
   if (n === 4) acc = 0;
@@ -391,7 +397,6 @@ function frame(now) {
     if (activeView === 'chipView') { updateReadouts(); if (listDirty) renderBlockList(); }
     if (activeView === 'insideView') updateInsideRead();
   }
-  requestAnimationFrame(frame);
 }
 
 // ---------- start ----------
@@ -403,6 +408,6 @@ if (si >= 0) { setChip(loadPreset(si)); $('#chipSelect').value = 'p' + si; }
 else if (saved && saved.blocks) { try { setChip(saved); const pi = PRESET_NAMES.findIndex(p => p.name === saved.name); if (pi >= 0) $('#chipSelect').value = 'p' + pi; } catch (e) { setChip(loadPreset(4)); } }
 else { setChip(loadPreset(4)); $('#chipSelect').value = 'p4'; }
 const startView = new URLSearchParams(location.search).get('view'); if (startView) switchView(startView);
-window.__siliconia = { sim, view, get chip() { return chip; }, switchView, selectBlock, get lab() { return lab; }, get pc() { return pc; }, setChip, loadPreset };
-requestAnimationFrame(frame);
+window.__siliconia = { tick, sim, view, get inside() { return inside; }, get chip() { return chip; }, switchView, selectBlock, get lab() { return lab; }, get pc() { return pc; }, setChip, loadPreset };
+if (!new URLSearchParams(location.search).has('record')) requestAnimationFrame(frame);
 void PRESETS;

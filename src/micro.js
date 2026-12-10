@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { TYPES } from './types.js';
-import { heatColor } from './scene.js';
+import { heatColor, envMap } from './scene.js';
 
 export function densityMTr(chip, block) {
   const nm = chip.nodeNm || 5;
@@ -22,7 +22,7 @@ export class InsideView {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     container.appendChild(r.domElement);
     this.labels = new CSS2DRenderer(); this.labels.domElement.className = 'labels'; container.appendChild(this.labels.domElement);
-    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0d0d12);
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0d0d12); this.scene.environment = envMap(r); this.scene.environmentIntensity = 0.6;
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
     this.controls = new OrbitControls(this.camera, r.domElement); this.controls.enableDamping = true;
     this.scene.add(new THREE.HemisphereLight(0xe8eeff, 0x201810, 1.2));
@@ -43,11 +43,11 @@ export class InsideView {
     const mats = this.mats = {
       sub: new THREE.MeshStandardMaterial({ color: 0x4a4458, roughness: 0.6, metalness: 0.2 }),
       oxide: new THREE.MeshStandardMaterial({ color: 0x9fb4c8, roughness: 0.2, metalness: 0, transparent: true, opacity: 0.35 }),
-      chan: new THREE.MeshStandardMaterial({ color: 0xc9a0d8, roughness: 0.35, metalness: 0.3 }),
-      gate: new THREE.MeshStandardMaterial({ color: 0x6f86a8, roughness: 0.3, metalness: 0.8, emissive: 0x000000 }),
+      chan: new THREE.MeshStandardMaterial({ color: 0xc9a0d8, roughness: 0.35, metalness: 0.3, transparent: true, opacity: 0.7 }),
+      gate: new THREE.MeshStandardMaterial({ color: 0x9fb3d1, roughness: 0.25, metalness: 0.7, emissive: 0x000000 }),
       sdN: new THREE.MeshStandardMaterial({ color: 0x4fae6a, roughness: 0.5, metalness: 0.2 }),
       sdP: new THREE.MeshStandardMaterial({ color: 0xc8604a, roughness: 0.5, metalness: 0.2 }),
-      cu: new THREE.MeshStandardMaterial({ color: 0xd88a4a, roughness: 0.3, metalness: 0.9 }),
+      cu: new THREE.MeshStandardMaterial({ color: 0xe8935a, roughness: 0.28, metalness: 0.85 }),
       cuBack: new THREE.MeshStandardMaterial({ color: 0xe0a060, roughness: 0.25, metalness: 0.95 }),
     };
     const W = cols * pitchX + 4, D = rows * pitchZ + 4;
@@ -98,7 +98,7 @@ export class InsideView {
     this.ePos = new Float32Array(EN * 3); this.eT = new Float32Array(EN); this.eOwner = new Int32Array(EN);
     for (let i = 0; i < EN; i++) { this.eOwner[i] = i % n; this.eT[i] = Math.random(); }
     const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(this.ePos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.eMat = new THREE.PointsMaterial({ color: 0x7fe8ff, size: 0.32, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    this.eMat = new THREE.PointsMaterial({ color: 0x7fe8ff, size: 0.5, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false });
     this.electrons = new THREE.Points(eg, this.eMat); this.electrons.frustumCulled = false; this.root.add(this.electrons);
     // labels
     const t0 = this.tr[0], lab = (txt, x, y, z) => { const d = document.createElement('div'); d.className = 'part-label'; d.textContent = txt; const o = new CSS2DObject(d); o.position.set(x, y, z); this.root.add(o); };

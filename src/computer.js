@@ -13,7 +13,7 @@ export function perfScores(chip, fEff = 1, aliveOnly = true) {
     } else if (B.type === 'gpu') { gpu += (B.ghz || 1.4) * fEff * ipc; gpuCores++; }
     else if (B.type === 'npu') npu += B.w * B.h * ipc;
   }
-  if (cores > 1) multi *= Math.pow(0.97, Math.log2(cores));
+  if (cores > 4) multi *= Math.pow(cores / 4, -0.22); // memory and power limits stop perfect scaling
   return { single: Math.round(single * 640), multi: Math.round(multi * 640), gpu: Math.round(gpu * 1300), npu: Math.round(npu * 2.1), cores, gpuCores };
 }
 let refCache = null;
