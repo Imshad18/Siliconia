@@ -1,0 +1,40 @@
+{
+  "name": "siliconia",
+  "productName": "Siliconia",
+  "version": "0.1.0",
+  "description": "3D chip builder sandbox: build any chip, down to the transistor, then push electricity through it.",
+  "main": "electron/main.js",
+  "author": "Imshad18",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=dist/siliconia.js",
+    "dev": "esbuild src/main.js --bundle --format=iife --outfile=dist/siliconia.js --watch",
+    "start": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "esbuild": "^0.24.0",
+    "three": "^0.170.0"
+  },
+  "build": {
+    "appId": "com.imshad18.siliconia",
+    "productName": "Siliconia",
+    "files": [
+      "index.html",
+      "dist/**",
+      "assets/**",
+      "electron/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

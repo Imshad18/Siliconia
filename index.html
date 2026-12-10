@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Siliconia</title>
+<meta name="claude:search" content="Siliconia is a 3D chip builder sandbox. Build or edit processors block by block, look inside at the transistors, push voltage and clock through them and watch heat, short circuits and burning, then plug the chip into a virtual computer. Like a chip design simulator or CPU builder game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1013;--panel:#17181c;--panel2:#1d1e23;--line:#2a2b32;--ink:#ebe8e2;--dim:#9a9aa3;--cu:#e0884a;--cu2:#f2b37a;--cy:#5ac8e0;--red:#ff5a4a;--ok:#5fd28a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{display:grid;grid-template-rows:auto 1fr;height:100dvh}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:-.01em;margin-right:4px}
+.logo svg{width:26px;height:26px}
+.tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tab{border:0;background:none;padding:7px 12px;border-radius:7px;cursor:pointer;color:var(--dim);font-weight:600;min-height:36px}
+.tab.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.sel{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:36px;max-width:300px}
+.grow{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:#3a3b44}.btn.primary{background:var(--cu);border-color:var(--cu);color:#1a0f06}.btn.danger{color:#ffb0a6;border-color:#5a2a26}
+.btn:focus-visible,.tab:focus-visible,.sel:focus-visible,input:focus-visible{outline:2px solid var(--cu2);outline-offset:1px}
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none}.view.on{display:block}
+/* chip view */
+#chipView{display:none}#chipView.on{display:grid;grid-template-columns:300px 1fr 300px}
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.panel.right{border-right:0;border-left:1px solid var(--line)}
+.panel h3{margin:0;font-size:12px;color:var(--dim);font-weight:600}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+label.f{display:grid;gap:3px;font-size:12px;color:var(--dim)}
+label.f input,label.f select,label.f textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:16px;color:var(--ink);width:100%}
+@media(min-width:900px){label.f input,label.f select{font-size:13px}}
+.stage{position:relative;overflow:hidden;background:#101014}
+.stage canvas{display:block;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none}
+.die-label{font:600 11px Inter,sans-serif;color:#d9d4cc;background:rgba(20,20,24,.75);padding:2px 7px;border-radius:5px;white-space:nowrap;transform:translateY(-6px)}
+.block-label{font:700 12px Inter,sans-serif;color:#fff;background:rgba(224,136,74,.92);padding:3px 8px;border-radius:6px;white-space:nowrap;transform:translateY(-14px)}
+.part-label{font:600 11px Inter,sans-serif;color:#fff;background:rgba(15,15,20,.8);border:1px solid #444;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.toolbar{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;background:rgba(23,24,28,.92);border:1px solid var(--line);border-radius:12px;padding:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);backdrop-filter:blur(8px)}
+.tb{border:0;background:none;padding:6px 10px;border-radius:8px;cursor:pointer;color:var(--dim);font-weight:600;min-height:36px}
+.tb.on{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tb.zap.on{color:#ffd27a}.sep{width:1px;background:var(--line);margin:4px 2px}
+.tip{position:absolute;pointer-events:none;background:rgba(15,15,18,.94);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;display:none;white-space:nowrap;z-index:5}
+.hud{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.pill{background:rgba(23,24,28,.88);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.pill b{font-variant-numeric:tabular-nums}
+.pill.hot{border-color:#7a2a20;color:#ffb0a6}
+.legend{position:absolute;top:10px;right:10px;width:150px;pointer-events:none;font-size:11px;color:var(--dim);display:none}
+.legend .bar{height:8px;border-radius:4px;background:linear-gradient(90deg,#16306e,#1f7fbf,#35c4b0,#e8d24a,#f08a2c,#e0302a,#ffe0c0)}
+.legend .ticks{display:flex;justify-content:space-between}
+.read{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.read small{display:block;color:var(--dim);font-size:11px}.read b{font-size:17px;font-variant-numeric:tabular-nums}
+.slider{display:grid;gap:4px}.slider .top{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}.slider .top b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cu);height:28px}
+.switch{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:8px}
+.switch input{width:20px;height:20px;accent-color:var(--cu)}
+.log{display:grid;gap:4px;max-height:220px;overflow:auto;font-size:12px}
+.log div{padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid #444}
+.log .warn{border-color:#e8b04a}.log .fire{border-color:var(--red);color:#ffc4bc}.log .ok{border-color:var(--ok)}
+.blist{display:grid;gap:2px;max-height:260px;overflow:auto}
+.blist button{display:flex;gap:8px;align-items:center;text-align:left;background:none;border:0;padding:5px 6px;border-radius:6px;cursor:pointer;color:var(--ink);font-size:12.5px}
+.blist button:hover,.blist button.on{background:var(--bg)}
+.blist i{width:10px;height:10px;border-radius:3px;flex:none}
+.blist .dead{color:#a77}
+.note{font-size:12px;color:var(--dim)}
+.status{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#3a2a10;color:#ffcf7a}
+.toasts{position:fixed;top:60px;left:50%;transform:translateX(-50%);display:grid;gap:6px;z-index:50;pointer-events:none;width:min(460px,92vw)}
+.toast{background:rgba(25,25,30,.96);border:1px solid var(--line);border-left:4px solid var(--cu);border-radius:9px;padding:9px 12px;font-weight:600;animation:tin .25s ease-out}
+.toast.fire{border-left-color:var(--red)}.toast.ok{border-left-color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+.mobile-only{display:none}
+/* inside view */
+#insideView.on{display:grid;grid-template-columns:1fr 320px}
+/* lab */
+#labView.on{display:grid;grid-template-columns:1fr 280px}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.palette button{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px;cursor:pointer;font-size:12px;min-height:34px}
+.palette button.on{border-color:var(--cu);color:var(--cu2)}
+/* computer */
+#pcView.on{display:block;overflow:auto}
+.pc-wrap{display:grid;grid-template-columns:1fr 320px;gap:16px;padding:16px;min-height:100%}
+.monitor{background:#1a1b20;border:1px solid var(--line);border-radius:16px;padding:14px 14px 26px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.screen{width:100%;aspect-ratio:16/10;border-radius:6px;display:block;background:#05070a}
+.bezel-led{position:absolute;bottom:9px;left:50%;width:6px;height:6px;border-radius:50%;background:#333;transform:translateX(-50%)}
+.pc-side{display:grid;gap:10px;align-content:start}
+.board{background:linear-gradient(160deg,#173326,#0f231a);border:1px solid #24493a;border-radius:12px;padding:12px;display:grid;gap:10px;position:relative}
+.board-title{font-size:12px;color:#9fc8b4;font-weight:700}
+.socket{border:2px dashed #3f7a60;border-radius:8px;height:92px;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#11281e 0 6px,#143023 6px 12px)}
+.socket.full{border-style:solid;border-color:#d8a84a;background:#24222c}
+.socket-chip{font-weight:700;font-size:13px;text-align:center;padding:6px}
+.ram{display:flex;gap:6px}.ram i{flex:1;height:14px;border-radius:3px;background:linear-gradient(#2c2c34,#1c1c22);border:1px solid #444}
+.board-leds{font-size:11px;color:#9fc8b4;display:flex;gap:6px;align-items:center}
+.board-leds span{width:8px;height:8px;border-radius:50%;background:#2a3a32}
+.board-leds.pwr .led-pwr{background:#5fd28a;box-shadow:0 0 8px #5fd28a}.board-leds.act .led-hdd{background:#ffb454;box-shadow:0 0 8px #ffb454}
+.pc-buttons{display:flex;gap:6px}.pc-buttons .btn{flex:1}
+.pc-quick{display:flex;flex-wrap:wrap;gap:4px}
+.chip-btn{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer;font:600 12px "JetBrains Mono",monospace;min-height:32px}
+.pc-input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:16px "JetBrains Mono",monospace;color:var(--ink)}
+.dpad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.dpad button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:40px;cursor:pointer}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;z-index:60;padding:16px}
+.modal.on{display:grid}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(640px,100%);display:grid;gap:10px;max-height:90dvh}
+.modal textarea{width:100%;height:300px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:12px "JetBrains Mono",monospace;padding:8px}
+@media(max-width:900px){
+  #chipView.on{grid-template-columns:1fr}
+  #chipView .panel{position:absolute;top:0;bottom:0;width:min(340px,88vw);z-index:20;transform:translateX(-105%);transition:transform .25s;box-shadow:10px 0 30px rgba(0,0,0,.5)}
+  #chipView .panel.right{right:0;transform:translateX(105%)}
+  #chipView .panel.open{transform:none}
+  .mobile-only{display:inline-block}
+  #insideView.on,#labView.on{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  #insideView .panel,#labView .panel{max-height:42dvh;border:0;border-top:1px solid var(--line)}
+  .pc-wrap{grid-template-columns:1fr;padding:10px}
+  header{gap:6px}.logo span{display:none}.tab{padding:6px 9px}
+  .sel{max-width:100%;flex:1 1 160px}
+  .legend{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18" rx="3" fill="#24222c" stroke="#e0884a" stroke-width="2"/><rect x="11.5" y="11.5" width="9" height="9" rx="1.5" fill="#e0884a"/><g stroke="#d8a84a" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M16 3v3M20 3v3M12 26v3M16 26v3M20 26v3M3 12h3M3 16h3M3 20h3M26 12h3M26 16h3M26 20h3"/></g></svg><span>Siliconia</span></div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-v="chipView">Chip</button>
+    <button class="tab" data-v="insideView">Inside</button>
+    <button class="tab" data-v="labView">Logic Lab</button>
+    <button class="tab" data-v="pcView">Computer</button>
+  </nav>
+  <select class="sel" id="chipSelect" aria-label="Choose a chip"></select>
+  <div class="grow"></div>
+  <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+  <button class="btn" id="saveBtn">Save</button>
+  <button class="btn" id="shareBtn">Export / Import</button>
+</header>
+<main>
+  <section class="view on" id="chipView">
+    <aside class="panel" id="designPanel">
+      <div class="row"><h3>Design</h3><button class="btn mobile-only" data-close="designPanel" style="flex:0">Close</button></div>
+      <div class="card" id="chipCard"></div>
+      <div class="card">
+        <h3>Blocks</h3>
+        <input class="sel" id="blockSearch" placeholder="Search blocks" style="max-width:none">
+        <div class="blist" id="blockList"></div>
+        <div class="row"><select class="sel" id="addType"></select><button class="btn primary" id="addBlock" style="flex:0">Add</button></div>
+      </div>
+      <div class="card" id="blockCard"></div>
+    </aside>
+    <div class="stage" id="stage">
+      <div class="hud" id="hud"></div>
+      <div class="legend" id="legend"><div class="bar"></div><div class="ticks"><span>20°</span><span>65°</span><span>100°</span><span>250°</span></div></div>
+      <div class="tip" id="tip"></div>
+      <div class="toolbar">
+        <button class="tb mobile-only" data-open="designPanel">Design</button>
+        <button class="tb on" data-mode="blocks">Blocks</button><button class="tb" data-mode="heat">Heat</button><button class="tb" data-mode="power">Power</button><button class="tb" data-mode="damage">Damage</button>
+        <span class="sep"></span>
+        <button class="tb on" data-tool="select">Select</button><button class="tb" data-tool="move">Move</button><button class="tb zap" data-tool="short">Short</button>
+        <span class="sep"></span>
+        <button class="tb" id="layersBtn">Layers</button><button class="tb on" id="labelsBtn">Labels</button><button class="tb" id="fitBtn">Fit</button>
+        <button class="tb mobile-only" data-open="powerPanel">Power</button>
+      </div>
+    </div>
+    <aside class="panel right" id="powerPanel">
+      <div class="row"><h3>Power lab</h3><button class="btn mobile-only" data-close="powerPanel" style="flex:0">Close</button></div>
+      <div class="card">
+        <div class="row"><button class="btn primary" id="powerBtn">Power on</button><button class="btn" id="repairBtn">Repair chip</button></div>
+        <div class="slider"><div class="top"><span>Voltage</span><b id="vOut"></b></div><input type="range" id="vIn" min="0.2" max="3" step="0.005"></div>
+        <div class="slider"><div class="top"><span>Clock speed</span><b id="fOut"></b></div><input type="range" id="fIn" min="10" max="300" step="1"></div>
+        <label class="f">Cooling<select id="coolIn"></select></label>
+        <label class="f">Workload<select id="loadIn"></select></label>
+        <label class="f">Time speed (for wear-out)<select id="timeIn"></select></label>
+        <label class="switch">Safety limits (throttle, fuses, over-current)<input type="checkbox" id="protIn" checked></label>
+      </div>
+      <div class="read" id="readouts"></div>
+      <div class="card"><h3>What happened</h3><div class="log" id="log"></div></div>
+    </aside>
+  </section>
+
+  <section class="view" id="insideView">
+    <div class="stage" id="insideStage"></div>
+    <aside class="panel right" id="insidePanel"></aside>
+  </section>
+
+  <section class="view" id="labView">
+    <div class="stage"><canvas id="labCanvas" style="width:100%;height:100%"></canvas>
+      <div class="hud"><span class="pill" id="labName"></span></div></div>
+    <aside class="panel right" id="labPanel"></aside>
+  </section>
+
+  <section class="view" id="pcView"></section>
+</main>
+</div>
+<div class="toasts" id="toasts"></div>
+<div class="modal" id="modal"><div class="box">
+  <div class="row"><h3 style="margin:0;font-size:15px;color:var(--ink)">Export or import a chip</h3><button class="btn" id="modalClose" style="flex:0">Close</button></div>
+  <p class="note" style="margin:0">Copy this JSON to keep or share your chip. To load one, paste its JSON here and press Import.</p>
+  <textarea id="jsonBox" spellcheck="false"></textarea>
+  <div class="row"><button class="btn" id="copyJson">Copy</button><button class="btn" id="dlJson">Download file</button><button class="btn primary" id="importJson">Import</button></div>
+</div></div>
+<script src="dist/siliconia.js"></script>
+</body>
+</html>
